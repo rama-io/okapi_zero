@@ -23,7 +23,7 @@
     <string name="label_show_status_bar">Show status bar</string>
     <string name="label_keep_screen_awake">Keep screen awake</string>
     <string name="label_quick_erase">Double tap to clear the message</string>
-    <string name="label_app_zoom">App Zoom</string>
+    <string name="label_app_zoom">App Zoom (%)</string>
     <string name="label_no_messages">No saved messages yet.</string>
 
     <string name="label_zoom_unit" translatable="false">%</string>

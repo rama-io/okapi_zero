@@ -17,6 +17,7 @@ import com.rama.okapi_zero.objects.PrefTheme;
 import com.rama.okapi_zero.objects.Themes;
 import com.rama.okapi_zero.widgets.WdCheckbox;
 import com.rama.okapi_zero.widgets.WdRadioGroup;
+import com.rama.okapi_zero.widgets.WdTextbox;
 
 import java.util.List;
 
@@ -51,10 +52,9 @@ public class Settings extends BaseActivity {
         updateAccentVisibility();
     }
 
-    /** Dark and light each have their own flavor list. */
     private void setupFlavors(final boolean light, int groupId) {
         final List<Themes.Flavor> flavors = Themes.flavors(light);
-        WdRadioGroup group = (WdRadioGroup) findViewById(groupId);
+        WdRadioGroup group = findViewById(groupId);
         String current = prefs.getFlavor(light);
         int checkedId = -1;
         for (int i = 0; i < flavors.size(); i++) {
@@ -69,12 +69,10 @@ public class Settings extends BaseActivity {
         });
     }
 
-    /** One accent list shared by both modes. */
     private void setupAccents() {
         final List<Themes.Accent> accents = Themes.accents();
-        WdRadioGroup group = (WdRadioGroup) findViewById(R.id.accent_group);
+        WdRadioGroup group = findViewById(R.id.accent_group);
         String current = prefs.getAccent();
-        // Option 0 is Random, the accents follow in palette order.
         int checkedId = group.addOption(getString(R.string.label_accent_random)).getId();
         for (int i = 0; i < accents.size(); i++) {
             int id = group.addOption(accents.get(i).label).getId();
@@ -93,7 +91,6 @@ public class Settings extends BaseActivity {
         });
     }
 
-    /** Hidden only when both chosen flavors are fixed palettes (the mono ones), which have no accents. */
     private void updateAccentVisibility() {
         int visibility = ThemeManager.usesAccent(this) ? View.VISIBLE : View.GONE;
         findViewById(R.id.accent_section).setVisibility(visibility);
@@ -116,44 +113,18 @@ public class Settings extends BaseActivity {
     }
 
     private void setupZoomSection() {
-        final EditText zoom = findViewById(R.id.zoom);
+        final WdTextbox zoom = findViewById(R.id.zoom);
         zoom.setText(String.valueOf(ZoomManager.getPercent(this)));
-        zoom.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                applyZoom();
+        zoom.setOnSaveListener(value -> {
+            int percent;
+            try {
+                percent = ZoomManager.clamp(Integer.parseInt(value.trim()));
+            } catch (NumberFormatException e) {
+                percent = ZoomManager.getPercent(this);
             }
-            return false;
+            prefs.setZoomPercent(percent);
+            zoom.setText(String.valueOf(percent));
+            ZoomManager.apply(this, this.findViewById(R.id.root));
         });
-        zoom.setOnFocusChangeListener((v, hasFocus) -> {
-            if (!hasFocus) {
-                applyZoom();
-            }
-        });
-    }
-
-    private void applyZoom() {
-        saveZoomFromField();
-        ZoomManager.apply(this, root);
-    }
-
-    private void saveZoomFromField() {
-        EditText zoom = findViewById(R.id.zoom);
-        int percent;
-        try {
-            percent = ZoomManager.clamp(Integer.parseInt(zoom.getText().toString().trim()));
-        } catch (NumberFormatException e) {
-            percent = ZoomManager.getPercent(this);
-        }
-        String normalized = String.valueOf(percent);
-        if (!normalized.equals(zoom.getText().toString())) {
-            zoom.setText(normalized);
-        }
-        prefs.setZoomPercent(percent);
-    }
-
-    @Override
-    protected void onPause() {
-        saveZoomFromField();
-        super.onPause();
     }
 }
